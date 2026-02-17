@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <title>Habit HP</title>
+  <style>
+    :root{
+      --bg:#0f0f10; --card:#17171a; --muted:#9aa0a6; --text:#f5f5f5;
+      --line:#2a2a30; --ok:#2bd47d; --warn:#ffcc00;
+      --pad:14px; --r:16px;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    body{ margin:0; background:var(--bg); color:var(--text); }
+    header{ padding:18px var(--pad) 10px; display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    h1{ font-size:20px; margin:0; letter-spacing:.2px; }
+    .sub{ color:var(--muted); font-size:13px; }
+    .wrap{ padding:0 var(--pad) 28px; max-width:720px; margin:0 auto; }
+    .card{ background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; margin:12px 0; }
+    .row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .hpTop{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+    .hpTop b{ font-size:16px; }
+    .hpTop span{ color:var(--muted); font-size:13px; }
+    .bar{ height:18px; background:#101014; border:1px solid var(--line); border-radius:12px; overflow:hidden; margin-top:10px; }
+    .fill{ height:100%; width:0%; background:linear-gradient(90deg,#1f4fff,#2bd47d); transition:width .25s ease; }
+    .pill{ font-size:12px; padding:6px 10px; border-radius:999px; border:1px solid var(--line); color:var(--text); background:#101014; }
+    button{ appearance:none; border:1px solid var(--line); background:#101014; color:var(--text);
+      padding:10px 12px; border-radius:12px; font-size:14px; }
+    button:active{ transform:scale(.99); }
+    .btnPrimary{ background:#1b1b22; }
+    .btnOk{ background:rgba(43,212,125,.12); border-color:rgba(43,212,125,.35); }
+    .btnDanger{ background:rgba(255,77,77,.10); border-color:rgba(255,77,77,.35); }
+    .list{ margin:0; padding:0; list-style:none; }
+    .item{ padding:12px; border:1px solid var(--line); border-radius:14px; background:#101014; margin-top:10px; }
+    .itemMain{ display:flex; align-items:flex-start; gap:10px; }
+    .icon{ font-size:22px; width:32px; text-align:center; margin-top:1px; }
+    .meta{ flex:1; }
+    .name{ font-size:15px; font-weight:650; margin:0; }
+    .small{ color:var(--muted); font-size:12.5px; margin-top:4px; display:flex; flex-wrap:wrap; gap:10px; }
+    .right{ display:flex; flex-direction:column; gap:8px; align-items:flex-end; }
+    .check{
+      width:42px; height:42px; border-radius:14px; border:1px solid var(--line);
+      display:grid; place-items:center; font-size:20px; background:#0c0c10;
+    }
+    .check.done{ background:rgba(43,212,125,.12); border-color:rgba(43,212,125,.35); }
+    .muted{ color:var(--muted); }
+    .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    label{ font-size:12px; color:var(--muted); display:block; margin-bottom:6px; }
+    input, select{
+      width:100%; box-sizing:border-box; padding:10px 12px; border-radius:12px;
+      border:1px solid var(--line); background:#0c0c10; color:var(--text); font-size:14px;
+    }
+    .footerRow{ display:flex; gap:10px; flex-wrap:wrap; }
+    .note{ font-size:12.5px; color:var(--muted); line-height:1.35; }
+    .divider{ height:1px; background:var(--line); margin:12px 0; }
+    .topRight{ display:flex; gap:10px; align-items:center; }
+    .toast{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom:18px; background:#101014; border:1px solid var(--line);
+      padding:10px 12px; border-radius:14px; font-size:13px; color:var(--text);
+      max-width:92vw; display:none;
+    }
+    .toast.show{ display:block; }
+    a{ color:#9db7ff; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Habit HP</h1>
+      <div class="sub" id="todayLine"></div>
+    </div>
+    <div class="topRight">
+      <span class="pill" id="perfectStreakPill">Perfect 🔥 0</span>
+      <button class="btnPrimary" id="addBtn">+ Habit</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="hpTop">
+        <b>HP</b>
+        <span><span id="hpPct">0%</span> • <span id="hpDetail">0 / 0</span></span>
+      </div>
+      <div class="bar"><div class="fill" id="hpFill"></div></div>
+      <div class="note" style="margin-top:10px">
+        HP is weighted: completed habit weights ÷ total enabled habit weights.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <b>Today</b>
+        <div class="footerRow">
+          <button id="resetDayBtn">Reset Today</button>
+          <button class="btnPrimary" id="requestNotifBtn">Enable Reminders</button>
+        </div>
+      </div>
+      <div class="note" style="margin-top:10px">
+        Tips: Install to Home Screen for the best “app” feel (Safari → Share → Add to Home Screen).
+      </div>
+    </div>
+
+    <ul class="list" id="habitList"></ul>
+
+    <div class="card">
+      <b>Settings</b>
+      <div class="divider"></div>
+      <div class="footerRow">
+        <button id="exportBtn">Export Data</button>
+        <button id="importBtn">Import Data</button>
+        <button class="btnDanger" id="wipeBtn">Wipe All</button>
+      </div>
+      <div class="note" style="margin-top:10px">
+        Export gives you a JSON backup you can paste somewhere safe.
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Modal -->
+  <dialog id="dlg" style="border:none;border-radius:16px;max-width:680px;width:92vw;background:#101014;color:#fff">
+    <form method="dialog" style="margin:0;padding:14px">
+      <div class="row">
+        <b id="dlgTitle">Add Habit</b>
+        <button value="cancel">✕</button>
+      </div>
+      <div class="divider"></div>
+
+      <div class="grid2">
+        <div>
+          <label>Name</label>
+          <input id="fName" placeholder="e.g., Read" required />
+        </div>
+        <div>
+          <label>Icon (emoji)</label>
+          <input id="fIcon" placeholder="📚" />
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <label>Weight (0–100)</label>
+          <input id="fWeight" type="number" min="0" max="100" step="1" />
+        </div>
+        <div>
+          <label>Enabled</label>
+          <select id="fEnabled">
+            <option value="true" selected>Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <b>Reminder</b>
+      <div class="grid2" style="margin-top:10px">
+        <div>
+          <label>Reminder enabled</label>
+          <select id="fRemEnabled">
+            <option value="false" selected>No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+        <div>
+          <label>Time</label>
+          <input id="fRemTime" type="time" value="09:00" />
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="footerRow">
+        <button class="btnPrimary" id="saveBtn" value="save">Save</button>
+        <button id="deleteBtn" class="btnDanger" value="delete" style="display:none">Delete</button>
+      </div>
+
+      <p class="note" style="margin-top:10px">
+        iOS reminder reliability is best after adding to Home Screen. Notifications require permission.
+      </p>
+    </form>
+  </dialog>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  const LS_KEY = "habit_hp_v1";
+  const todayKey = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,"0");
+    const day = String(d.getDate()).padStart(2,"0");
+    return `${y}-${m}-${day}`;
+  };
+
+  const toast = (msg) => {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 2200);
+  };
+
+  const defaultState = () => ({
+    habits: [
+      mkHabit("Lift","🏋️",30),
+      mkHabit("Steps","👟",20),
+      mkHabit("Read","📚",20),
+      mkHabit("Meal prep","🍱",30),
+    ],
+    version: 1
+  });
+
+  function mkHabit(name, icon, weight){
+    return {
+      id: crypto.randomUUID(),
+      name,
+      icon: icon || "✅",
+      weight: Number.isFinite(weight) ? weight : 10,
+      enabled: true,
+      reminderEnabled: false,
+      reminderTime: "09:00",
+      completedDays: {}, // map dayKey->true
+      // derived streak computed in UI
+    };
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return defaultState();
+      const st = JSON.parse(raw);
+      if(!st || !Array.isArray(st.habits)) return defaultState();
+      return st;
+    }catch(e){
+      return defaultState();
+    }
+  }
+
+  function save(){
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }
+
+  function isDoneToday(h){
+    return !!h.completedDays[todayKey()];
+  }
+
+  function toggleToday(id){
+    const h = state.habits.find(x=>x.id===id);
+    if(!h) return;
+    const k = todayKey();
+    if(h.completedDays[k]) delete h.completedDays[k];
+    else h.completedDays[k] = true;
+    save();
+    render();
+  }
+
+  function prevDayKey(k){
+    const [y,m,d] = k.split("-").map(Number);
+    const dt = new Date(y, m-1, d);
+    dt.setDate(dt.getDate()-1);
+    const yy = dt.getFullYear();
+    const mm = String(dt.getMonth()+1).padStart(2,"0");
+    const dd = String(dt.getDate()).padStart(2,"0");
+    return `${yy}-${mm}-${dd}`;
+  }
+
+  function streakFor(h){
+    let k = todayKey();
+    // If not done today, start from yesterday
+    if(!h.completedDays[k]) k = prevDayKey(k);
+    let count = 0;
+    while(h.completedDays[k]){
+      count++;
+      k = prevDayKey(k);
+    }
+    return count;
+  }
+
+  function perfectDayStreak(){
+    const enabled = state.habits.filter(h=>h.enabled);
+    if(enabled.length===0) return 0;
+
+    const dayPerfect = (k) => enabled.every(h => !!h.completedDays[k]);
+
+    let k = todayKey();
+    if(!dayPerfect(k)) k = prevDayKey(k);
+
+    let count = 0;
+    while(dayPerfect(k)){
+      count++;
+      k = prevDayKey(k);
+    }
+    return count;
+  }
+
+  function hpProgress(){
+    const enabled = state.habits.filter(h=>h.enabled);
+    const total = enabled.reduce((s,h)=>s+Math.max(0, Number(h.weight)||0), 0);
+    const done = enabled
+      .filter(h => !!h.completedDays[todayKey()])
+      .reduce((s,h)=>s+Math.max(0, Number(h.weight)||0), 0);
+    const pct = total>0 ? Math.min(1, Math.max(0, done/total)) : 0;
+    return { pct, done, total };
+  }
+
+  // Notifications (best effort)
+  async function requestNotifs(){
+    if(!("Notification" in window)){
+      toast("Notifications not supported here.");
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if(perm === "granted") toast("Reminders enabled (permission granted).");
+    else toast("Reminders not enabled.");
+  }
+
+  // iOS Safari does not support service worker push; this is a local-notif shim:
+  // We'll schedule in-app reminders while the app is open (not background).
+  // For real background reminders on iOS, native app is required.
+  let reminderTimer = null;
+  function startInAppReminderLoop(){
+    if(reminderTimer) clearInterval(reminderTimer);
+    reminderTimer = setInterval(() => {
+      // Only if permission granted
+      if(!("Notification" in window) || Notification.permission !== "granted") return;
+
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2,"0");
+      const mm = String(now.getMinutes()).padStart(2,"0");
+      const cur = `${hh}:${mm}`;
+
+      // Fire notifications for habits that match this minute, enabled, reminderEnabled, not done today
+      state.habits.forEach(h => {
+        if(!h.enabled || !h.reminderEnabled) return;
+        if(h.reminderTime !== cur) return;
+        if(isDoneToday(h)) return;
+
+        // avoid spamming: once per day per habit per minute
+        const guardKey = `${todayKey()}_${h.id}_${cur}`;
+        if(window.__firedReminders?.[guardKey]) return;
+        window.__firedReminders = window.__firedReminders || {};
+        window.__firedReminders[guardKey] = true;
+
+        new Notification("Habit reminder", { body: `${h.icon} ${h.name}` });
+      });
+    }, 20 * 1000); // check every 20s
+  }
+
+  function openDialog(mode, habit){
+    $("dlgTitle").textContent = mode === "edit" ? "Edit Habit" : "Add Habit";
+    $("deleteBtn").style.display = (mode === "edit") ? "inline-block" : "none";
+
+    $("fName").value = habit?.name ?? "";
+    $("fIcon").value = habit?.icon ?? "✅";
+    $("fWeight").value = habit?.weight ?? 10;
+    $("fEnabled").value = String(habit?.enabled ?? true);
+    $("fRemEnabled").value = String(habit?.reminderEnabled ?? false);
+    $("fRemTime").value = habit?.reminderTime ?? "09:00";
+
+    $("dlg").dataset.mode = mode;
+    $("dlg").dataset.editId = habit?.id ?? "";
+    $("dlg").showModal();
+  }
+
+  function onSaveFromDialog(){
+    const mode = $("dlg").dataset.mode;
+    const editId = $("dlg").dataset.editId;
+
+    const name = $("fName").value.trim();
+    const icon = ($("fIcon").value.trim() || "✅").slice(0, 3);
+    const weight = Math.max(0, Math.min(100, parseInt($("fWeight").value || "0", 10)));
+    const enabled = $("fEnabled").value === "true";
+    const reminderEnabled = $("fRemEnabled").value === "true";
+    const reminderTime = $("fRemTime").value || "09:00";
+
+    if(!name){
+      toast("Name required.");
+      return;
+    }
+
+    if(mode === "edit"){
+      const h = state.habits.find(x=>x.id===editId);
+      if(!h) return;
+      h.name = name;
+      h.icon = icon;
+      h.weight = weight;
+      h.enabled = enabled;
+      h.reminderEnabled = reminderEnabled;
+      h.reminderTime = reminderTime;
+      toast("Habit updated.");
+    } else {
+      const h = mkHabit(name, icon, weight);
+      h.enabled = enabled;
+      h.reminderEnabled = reminderEnabled;
+      h.reminderTime = reminderTime;
+      state.habits.unshift(h);
+      toast("Habit added.");
+    }
+    save();
+    render();
+  }
+
+  function onDeleteFromDialog(){
+    const editId = $("dlg").dataset.editId;
+    const idx = state.habits.findIndex(x=>x.id===editId);
+    if(idx >= 0){
+      state.habits.splice(idx, 1);
+      save();
+      render();
+      toast("Habit deleted.");
+    }
+  }
+
+  function render(){
+    const k = todayKey();
+    $("todayLine").textContent = `Today: ${k}`;
+
+    const { pct, done, total } = hpProgress();
+    $("hpFill").style.width = `${Math.round(pct*100)}%`;
+    $("hpPct").textContent = `${Math.round(pct*100)}%`;
+    $("hpDetail").textContent = `${done} / ${total}`;
+
+    $("perfectStreakPill").textContent = `Perfect 🔥 ${perfectDayStreak()}`;
+
+    const ul = $("habitList");
+    ul.innerHTML = "";
+
+    // Sort: enabled first, then incomplete first, then by name
+    const habits = [...state.habits].sort((a,b)=>{
+      if(a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+      const ad = isDoneToday(a), bd = isDoneToday(b);
+      if(ad !== bd) return ad ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    });
+
+    habits.forEach(h => {
+      const li = document.createElement("li");
+      li.className = "item";
+
+      const doneToday = isDoneToday(h);
+      const st = streakFor(h);
+
+      li.innerHTML = `
+        <div class="itemMain">
+          <div class="icon">${escapeHtml(h.icon)}</div>
+          <div class="meta">
+            <p class="name">${escapeHtml(h.name)}</p>
+            <div class="small">
+              <span>Weight <b>${Math.round(Number(h.weight)||0)}</b></span>
+              <span>Streak <b>${st}</b></span>
+              <span class="${h.enabled ? "" : "muted"}">${h.enabled ? "Enabled" : "Disabled"}</span>
+              ${h.reminderEnabled && h.enabled ? `<span>⏰ ${escapeHtml(h.reminderTime)}</span>` : ``}
+            </div>
+          </div>
+          <div class="right">
+            <div class="check ${doneToday ? "done" : ""}" role="button" aria-label="toggle">${doneToday ? "✓" : ""}</div>
+            <button class="btnPrimary" type="button">Edit</button>
+          </div>
+        </div>
+      `;
+
+      const check = li.querySelector(".check");
+      check.addEventListener("click", () => toggleToday(h.id));
+
+      const edit = li.querySelector("button");
+      edit.addEventListener("click", () => openDialog("edit", h));
+
+      ul.appendChild(li);
+    });
+
+    startInAppReminderLoop();
+  }
+
+  function escapeHtml(s){
+    return String(s ?? "").replace(/[&<>"']/g, m => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[m]));
+  }
+
+  function resetToday(){
+    const k = todayKey();
+    state.habits.forEach(h => { delete h.completedDays[k]; });
+    save(); render(); toast("Today reset.");
+  }
+
+  function wipeAll(){
+    if(!confirm("Wipe all habits and history?")) return;
+    localStorage.removeItem(LS_KEY);
+    state = defaultState();
+    save(); render(); toast("Wiped.");
+  }
+
+  function exportData(){
+    const data = JSON.stringify(state, null, 2);
+    navigator.clipboard?.writeText(data).then(()=>{
+      toast("Export copied to clipboard.");
+    }).catch(()=>{
+      // fallback: prompt
+      prompt("Copy your backup JSON:", data);
+    });
+  }
+
+  function importData(){
+    const txt = prompt("Paste backup JSON here:");
+    if(!txt) return;
+    try{
+      const obj = JSON.parse(txt);
+      if(!obj || !Array.isArray(obj.habits)) throw new Error("Invalid format");
+      state = obj;
+      save(); render(); toast("Imported.");
+    }catch(e){
+      toast("Import failed.");
+    }
+  }
+
+  // wire up
+  $("addBtn").addEventListener("click", () => openDialog("add", null));
+  $("resetDayBtn").addEventListener("click", resetToday);
+  $("wipeBtn").addEventListener("click", wipeAll);
+  $("exportBtn").addEventListener("click", exportData);
+  $("importBtn").addEventListener("click", importData);
+  $("requestNotifBtn").addEventListener("click", requestNotifs);
+
+  $("dlg").addEventListener("close", (e) => {
+    // Dialog returns "save" or "delete" or "cancel"
+    const ret = $("dlg").returnValue;
+    if(ret === "save") onSaveFromDialog();
+    if(ret === "delete") onDeleteFromDialog();
+  });
+
+  // init
+  let state = load();
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
